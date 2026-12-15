@@ -75,7 +75,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 <div class="in">
 <div id="pre" role="group" aria-label="Mes séances"></div>
 <div id="rows"></div>
-<div class="row"><div>Sons<small>Cloche, claquoir et alerte des 5 dernières secondes</small></div><button class="tx" id="test">Tester</button><button class="tx" id="snd" aria-pressed="true">Activés</button></div>
+<div class="row"><div>Sons<small>Cloche et alertes de fin</small></div><button class="tx" id="test">Tester</button><button class="tx" id="snd" aria-pressed="true">Activés</button></div>
 <form id="sv"><input id="nm" maxlength="24" placeholder="Nom de ta séance" aria-label="Nom de la séance" autocomplete="off"><button>Enregistrer</button></form>
 <button id="del" hidden>Supprimer cette séance</button>
 <p id="tip">Sur iPhone, désactive le mode silencieux pour entendre la cloche. Touche un chiffre pour le taper directement. Les séances enregistrées restent sur cet appareil.</p>
@@ -131,16 +131,17 @@ const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-const base={rounds:3,work:180,rest:60,prep:10,warn:10};
+const base={rounds:3,work:180,rest:60,prep:10,warn:5};
 const F=[
  ['rounds','Rounds','',1,50],
  ['work','Durée du round','',10,900],
  ['rest','Repos','Entre deux rounds',0,900],
  ['prep','Préparation','Avant le premier round',0,120],
- ['warn','Signal de fin','Claquoir avant la fin du round',0,60]];
+ ['warn','Signal de fin','Alerte avant la fin du round',0,60]];
 const keys=F.map(f=>f[0]);
 let mine=load('boxe.mine',[]);
 let c={...base,...load('boxe.cfg',{})};
+if(!load('boxe.v5',0)){if(c.warn===10)c.warn=5;save('boxe.v5',1)} /* ancien réglage par défaut : 10 s */
 let sound=load('boxe.snd',true);
 const same=(a,b)=>keys.every(k=>a[k]===b[k]);
 
@@ -233,7 +234,7 @@ function tick(){
  const s=Math.ceil(left/1000);
  if(s!==last){last=s;
   const w=cur().p==='work';
-  if(s<=5){alarm(s,w);buzz(w?[180,120,180]:200)}
+  if(s<=(w?Math.min(5,c.warn):5)){alarm(s,w);buzz(w?[180,120,180]:200)}
   else if(w&&s===c.warn&&c.work>c.warn){clap();buzz([80,60,80,60,80])}}
  paint();
 }
