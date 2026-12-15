@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Timer de boxe</title>
+<meta name="claude:search" content="Minuteur de boxe par rounds : on règle soi-même le nombre de rounds, leur durée, le repos, la préparation et le signal de fin, on peut enregistrer ses séances, puis on lance la séance. Plein écran rouge pendant le round, bleu pendant le repos, avec cloche, signal de fin de round, bips répétés pendant les 5 dernières secondes, pause et passage au round suivant. Aussi appelé boxing timer, round timer, interval timer, chrono HIIT ou Tabata.">
+<meta name="description" content="Timer de boxe configurable : rounds, repos, cloche et alerte de fin de round.">
+<meta name="theme-color" content="#c8102e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Timer boxe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:Anton;src:url(anton.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:500;src:url(barlow-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.woff2) format("woff2");font-display:swap}
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--st);background:#c8102e;z-index:2}
+#ins{display:flex;align-items:center;gap:12px;padding-block:14px;border-bottom:1px solid var(--line);font-size:15px}
+#ins p{margin:0;flex:1}#ins button{min-height:48px;padding-inline:18px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131316);--ink:light-dark(#17181c,#f4f4f5);--soft:light-dark(#5b5d66,#a9abb5);--line:light-dark(#dcdce0,#34353c);--red:#c8102e;--blue:#123f9c;--num:Anton,Impact,"Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+[hidden]{display:none!important}
+.in{max-width:720px;margin:auto;padding-inline:max(5vw,16px,var(--sl),var(--sr))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<main id="setup">
+<style>
+#hero{background:var(--red);color:#fff;padding-block:calc(22px + var(--st)) 26px}
+#hero h1{font:600 18px/1.2 Barlow,system-ui,sans-serif;margin:0}
+#sum{font:400 clamp(72px,24vw,168px)/1 var(--num);margin:14px 0 6px;white-space:nowrap}
+#sum small{font-size:.5em;margin-inline:.16em;vertical-align:.32em}
+#tot{margin:0 0 18px;font-size:17px}
+#strip{display:flex;gap:2px;height:46px;align-items:end}
+#strip i{display:block;border-radius:2px}
+.w{background:#fff;height:100%}.r{background:#7b0a1d;height:45%}.p{background:#17181c;height:45%}
+#pre{display:flex;gap:8px;overflow-x:auto;padding-block:18px 8px;scrollbar-width:none}
+#pre button{flex:none;min-height:48px;padding:6px 16px;border:2px solid var(--line);border-radius:8px;background:none;text-align:start;line-height:1.2;font-weight:600}
+#pre button span{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+#pre button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#pre button[aria-pressed=true] span{color:inherit}
+.row{display:flex;align-items:center;gap:8px;padding-block:11px;border-bottom:1px solid var(--line)}
+.row>div{flex:1;line-height:1.25;font-weight:600;font-size:17px}
+.row>div small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.v{font:400 28px/1 var(--num);display:flex;align-items:center;justify-content:center;width:104px;flex:none}.v input{width:48px;height:48px;padding:0;text-align:center;border:2px solid var(--line);border-radius:8px;background:none;font:inherit}
+.row button{width:48px;height:48px;flex:none;border:0;border-radius:8px;background:light-dark(#ededf0,#292a31);font-size:28px;line-height:1}
+.row button.tx{width:auto;padding-inline:16px;font-size:16px;font-weight:600}
+#sv{display:flex;gap:8px;padding-block:16px}
+#sv input{flex:1;height:52px;font-size:16px;padding-inline:14px;border:2px solid var(--line);border-radius:8px;background:none}
+#sv button,#del{min-height:52px;padding-inline:16px;border:2px solid var(--ink);border-radius:8px;background:none;font-weight:600}
+#del{border-color:var(--line);margin-bottom:16px}
+#tip{font-size:15px;color:var(--soft);margin:0 0 20px}
+#bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-block:12px calc(12px + var(--sb))}
+#go{width:100%;min-height:64px;border:0;border-radius:10px;background:var(--red);color:#fff;font:400 28px/1 var(--num)}
+</style>
+<section id="hero"><div class="in">
+<h1>Timer de boxe</h1>
+<p id="sum"></p><p id="tot"></p><div id="strip" aria-hidden="true"></div>
+</div></section>
+<div class="in">
+<div id="ins" hidden><p></p><button hidden>Installer</button></div>
+<div id="pre" role="group" aria-label="Mes séances"></div>
+<div id="rows"></div>
+<div class="row"><div>Sons<small>Cloche, claquoir et alerte des 5 dernières secondes</small></div><button class="tx" id="test">Tester</button><button class="tx" id="snd" aria-pressed="true">Activés</button></div>
+<form id="sv"><input id="nm" maxlength="24" placeholder="Nom de ta séance" aria-label="Nom de la séance" autocomplete="off"><button>Enregistrer</button></form>
+<button id="del" hidden>Supprimer cette séance</button>
+<p id="tip">Sur iPhone, désactive le mode silencieux pour entendre la cloche. Touche un chiffre pour le taper directement. Les séances enregistrées restent sur cet appareil.</p>
+</div>
+<div id="bar"><div class="in"><button id="go">Commencer</button></div></div>
+</main>
+
+<section id="ring" hidden>
+<style>
+#ring{position:fixed;inset:0;z-index:3;padding:var(--st) var(--sr) var(--sb) var(--sl);display:flex;flex-direction:column;color:#fff;background:#17181c;transition:background-color .25s;overflow:hidden}
+#ring[data-p=work]{background:var(--red)}#ring[data-p=rest]{background:var(--blue)}
+#ring.off[data-p=work]{background:#5d0a18}#ring.off[data-p=rest]{background:#0b2355}
+#top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(4vw,16px)}
+#top button{min-height:48px;padding-inline:16px;border:2px solid #ffffff80;border-radius:8px;background:none;font-weight:600}
+#left{text-align:end;font-size:15px;line-height:1.25}
+#left b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+#face{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;min-height:0}
+#ph{font:400 clamp(30px,min(10vw,9vh),72px)/1.1 var(--num)}
+#t{display:flex;font:400 min(43vw,44vh)/1.08 var(--num)}
+#t i{font-style:normal;width:.5em;text-align:center}#t i.c{width:.24em}
+#rd{font-size:clamp(18px,3.4vh,28px);font-weight:600}
+#ropes{display:grid;gap:min(16px,2vh);padding-block:min(14px,2vh);position:relative}
+#ropes i{display:block;height:min(9px,1.4vh);background:#ffffff33}
+#ropes i::before{content:"";display:block;height:100%;background:#fff;transform:scaleX(var(--k,1));transform-origin:left}
+#ropes::before,#ropes::after{content:"";position:absolute;top:0;bottom:0;width:16px;background:#fff;border-radius:3px;z-index:1}
+#ropes::before{left:4vw}#ropes::after{right:4vw}
+#nx{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;padding:8px max(4vw,16px);font-size:17px}
+#plus{min-height:48px;padding-inline:16px;border:0;border-radius:8px;background:#fff;color:var(--blue);font-weight:600;white-space:nowrap}
+#ctl{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:10px;padding:4px max(4vw,16px) 18px}
+#ctl button{min-height:min(84px,17vh);border:0;border-radius:10px;background:#00000040;display:grid;place-items:center;font-weight:600;font-size:15px;padding:6px}
+#ctl #pp{background:#fff;color:#17181c;font:400 26px/1 var(--num)}
+#ctl svg{width:28px;height:28px;fill:currentColor}
+#wk{margin:0;padding:0 max(4vw,16px) 12px;font-size:14px;text-align:center}
+@media(max-height:480px){#top{padding-block:6px}#nx{min-height:0;padding-block:2px}#ctl{padding-bottom:8px}#face{margin-top:-46px}#ph{font-size:22px}#t{font-size:34vh;line-height:1}#rd{font-size:16px}#wk{display:none}#ctl button{min-height:54px}#ctl svg{width:18px;height:18px}}
+</style>
+<div id="top"><button id="quit">Quitter</button><div id="left"></div></div>
+<button id="face" aria-label="Pause ou reprise"><span id="ph" aria-live="polite"></span><span id="t"></span><span id="rd"></span></button>
+<div id="ropes" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="nx"><span id="nt"></span><button id="plus">+15 s de repos</button></div>
+<div id="ctl">
+<button id="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h3v16H4zM21 4v16L8 12z"/></svg>Retour</button>
+<button id="pp"></button>
+<button id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4h3v16h-3zM3 4v16l13-8z"/></svg>Suivant</button>
+</div>
+<p id="wk" hidden>L'écran peut se mettre en veille : désactive le verrouillage automatique pendant la séance.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const base={rounds:3,work:180,rest:60,prep:10,warn:10};
+const F=[
+ ['rounds','Rounds','',1,50],
+ ['work','Durée du round','',10,900],
+ ['rest','Repos','Entre deux rounds',0,900],
+ ['prep','Préparation','Avant le premier round',0,120],
+ ['warn','Signal de fin','Claquoir avant la fin du round',0,60]];
+const keys=F.map(f=>f[0]);
+let mine=load('boxe.mine',[]);
+let c={...base,...load('boxe.cfg',{})};
+let sound=load('boxe.snd',true);
+const same=(a,b)=>keys.every(k=>a[k]===b[k]);
+
+/* réglages */
+$('rows').innerHTML=F.map(([k,l,s])=>`<div class="row"><div>${l}${s?`<small>${s}</small>`:''}</div><button id="${k}-m" data-k="${k}" data-d="-1" aria-label="${l} : moins">−</button>${k==='rounds'?`<span class="v"><input id="rounds" inputmode="numeric" maxlength="2" aria-label="Rounds"></span>`:`<span class="v"><input id="${k}-min" inputmode="numeric" maxlength="2" aria-label="${l} : minutes">:<input id="${k}-sec" inputmode="numeric" maxlength="2" aria-label="${l} : secondes"></span>`}<button id="${k}-p" data-k="${k}" data-d="1" aria-label="${l} : plus">+</button></div>`).join('');
+const plan=()=>{const s=[];if(c.prep)s.push({p:'prep',d:c.prep,r:1});
+ for(let r=1;r<=c.rounds;r++){s.push({p:'work',d:c.work,r});if(r<c.rounds&&c.rest)s.push({p:'rest',d:c.rest,r})}return s};
+function draw(){
+ const put=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
+ for(const [k] of F)if(k==='rounds')put(k,c[k]);else{put(k+'-min',Math.floor(c[k]/60));put(k+'-sec',String(c[k]%60).padStart(2,'0'))}
+ $('sum').innerHTML=`${c.rounds}<small>×</small>${mmss(c.work)}`;
+ const s=plan(),t=s.reduce((a,x)=>a+x.d,0);
+ $('tot').textContent=`${c.rest?'Repos '+mmss(c.rest):'Sans repos'}, séance de ${mmss(t)} au total`;
+ $('strip').innerHTML=s.map(x=>`<i class="${x.p[0]}" style="flex:${x.d} 1 0"></i>`).join('');
+ [...$('pre').children].forEach((b,i)=>b.setAttribute('aria-pressed',same(mine[i],c)));
+ $('del').hidden=!mine.some(m=>same(m,c));
+ $('snd').textContent=sound?'Activés':'Coupés';$('snd').setAttribute('aria-pressed',sound);
+ save('boxe.cfg',c);
+}
+function chips(){
+ $('pre').hidden=!mine.length;
+ $('pre').replaceChildren(...mine.map(p=>{const b=document.createElement('button'),s=document.createElement('span');
+  b.textContent=p.n;s.textContent=`${p.rounds} × ${mmss(p.work)}`;b.append(s);b.onclick=()=>{c={...p};draw()};return b}));
+}
+function step(k,d){
+ const f=F.find(x=>x[0]===k),v=c[k];
+ const q=k==='rounds'?1:(d>0?v<60:v<=60)?5:15;
+ c[k]=Math.min(f[4],Math.max(f[3],v+d*q));draw();
+}
+const typed=e=>{const t=e.target;if(t.tagName!=='INPUT')return;const [k]=t.id.split('-'),f=F.find(x=>x[0]===k);
+ t.value=t.value.replace(/\D/g,'');if(t.value==='')return;
+ const v=k==='rounds'?+t.value:+$(k+'-min').value*60+ +$(k+'-sec').value;c[k]=Math.min(f[4],Math.max(f[3],v));draw()};
+$('rows').addEventListener('input',typed);
+$('rows').addEventListener('focusin',e=>{if(e.target.tagName==='INPUT')e.target.select()});
+$('rows').addEventListener('focusout',()=>setTimeout(draw));
+$('rows').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
+let hold=0,held=false;
+const stop=()=>{clearTimeout(hold);clearInterval(hold)};
+$('rows').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;held=false;stop();
+ hold=setTimeout(()=>{held=true;hold=setInterval(()=>step(b.dataset.k,+b.dataset.d),110)},450)});
+for(const n of['pointerup','pointercancel','pointerleave'])$('rows').addEventListener(n,stop);
+addEventListener('pointerup',stop);
+$('rows').addEventListener('contextmenu',e=>e.preventDefault());
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(held){held=false;return}step(b.dataset.k,+b.dataset.d)});
+$('sv').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n){$('nm').focus();return}
+ mine=mine.filter(m=>m.n!==n);const p={...c,n};mine.push(p);save('boxe.mine',mine);$('nm').value='';$('nm').blur();chips();draw();$('pre').lastChild.scrollIntoView({inline:'end',block:'nearest'})};
+$('del').onclick=()=>{mine=mine.filter(m=>!same(m,c));save('boxe.mine',mine);chips();draw()};
+
+/* sons */
+let ac,bus,force=false;
+const on=()=>ac&&(sound||force);
+const wake=()=>{try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const g=ac.createGain(),k=ac.createDynamicsCompressor();g.gain.value=1.5;k.threshold.value=-10;k.ratio.value=12;k.attack.value=.002;g.connect(k).connect(ac.destination);bus=g}if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}};
+function tone(f,at,len,vol,type='sine'){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
+ o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.connect(g).connect(bus);o.start(t);o.stop(t+len+.05)}
+const bell=n=>{if(!on())return;for(let i=0;i<n;i++)for(const [m,v,l] of[[1,.34,1.7],[2.01,.2,1.2],[2.76,.2,.9],[4.1,.12,.5],[5.4,.1,.3]])tone(620*m,i*.36,l,v)};
+const clap=()=>{if(!on())return;for(let i=0;i<3;i++){tone(1150,i*.17,.07,.6,'square');tone(780,i*.17,.09,.5,'triangle')}};
+/* 5 dernières secondes : double bip aigu pour le round, bip simple plus grave pour le repos */
+const pip=(f,at,len)=>{tone(f,at,len,.5,'square');tone(f*1.5,at,len,.3,'square')};
+const alarm=(s,work)=>{if(!on())return;if(work){const f=s===1?1320:1050;pip(f,0,.26);pip(f,.36,.26);if(s===1)pip(f,.7,.26)}else pip(s===1?880:660,0,s===1?.7:.4)};
+const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
+let demo=[];
+const endTest=()=>{demo.forEach(clearTimeout);demo=[];force=false;$('test').textContent='Tester'};
+$('test').onclick=()=>{if(demo.length){endTest();return}wake();force=true;$('test').textContent='Arrêter';
+ demo=[5,4,3,2,1].map(s=>setTimeout(()=>alarm(s,true),(5-s)*1000+60));
+ demo.push(setTimeout(()=>{bell(3);endTest()},5060))};
+$('snd').onclick=()=>{sound=!sound;save('boxe.snd',sound);draw()};
+
+/* écran allumé */
+let lock=null;
+async function keep(){try{lock=await navigator.wakeLock.request('screen');$('wk').hidden=true}catch{$('wk').hidden=false}}
+const free=()=>{lock?.release().catch(()=>{});lock=null};
+
+/* séance */
+const L={prep:'Prépare-toi',work:'Boxe',rest:'Repos',done:'Terminé'};
+let S=[],i=0,left=0,end=0,run=false,last=0,timer=0;
+const cur=()=>S[i];
+function enter(n,carry=0,ring=true){
+ i=n;
+ if(i>=S.length){run=false;left=0;free();if(ring){bell(3);buzz([300,120,300,120,500])}paint();return}
+ left=cur().d*1000-carry;end=Date.now()+left;last=Math.ceil(left/1000);
+ if(ring){if(cur().p==='work'){bell(1);buzz(400)}else if(cur().p==='rest'){bell(3);buzz([300,120,300,120,300])}}
+ paint();
+}
+function tick(){
+ if(!run)return;
+ left=end-Date.now();
+ while(run&&left<=0){const o=-left;enter(i+1,o,o<1500||i+2>=S.length)}
+ if(!run)return;
+ const s=Math.ceil(left/1000);
+ if(s!==last){last=s;
+  const w=cur().p==='work';
+  if(s<=5){alarm(s,w);buzz(w?[180,120,180]:200)}
+  else if(w&&s===c.warn&&c.work>c.warn){clap();buzz([80,60,80,60,80])}}
+ paint();
+}
+let shown='';
+function paint(){
+ const d=i>=S.length,s=cur(),sec=Math.max(0,Math.ceil(left/1000)),p=d?'done':s.p,txt=d?mmss(S.reduce((a,x)=>a+x.d,0)):mmss(sec);
+ $('ring').dataset.p=p;$('ring').classList.toggle('off',!run&&!d);
+ const ph=!run&&!d?'En pause':L[p];if($('ph').textContent!==ph)$('ph').textContent=ph;
+ if(txt!==shown){shown=txt;$('t').innerHTML=[...txt].map(x=>`<i${x===':'?' class="c"':''}>${x}</i>`).join('');$('t').style.zoom=txt.length>4?.82:1}
+ $('rd').textContent=d?`${c.rounds} round${c.rounds>1?'s':''} bouclé${c.rounds>1?'s':''}`:`Round ${s.r} sur ${c.rounds}`;
+ $('ropes').style.setProperty('--k',d?1:Math.min(1,Math.max(0,left/(s.d*1000))));
+ const rem=d?0:sec+S.slice(i+1).reduce((a,x)=>a+x.d,0);
+ $('left').innerHTML=d?'':`Reste<b>${mmss(rem)}</b>`;
+ const n=S[i+1];
+ $('nt').textContent=d?'Bien joué. Pense à t’étirer et à boire.':n?`Ensuite : ${n.p==='rest'?'repos':'round '+n.r}, ${mmss(n.d)}`:'Dernier round';
+ $('plus').hidden=d||s.p!=='rest';
+ $('pp').textContent=d?'Recommencer':run?'Pause':'Reprendre';
+ $('prev').style.visibility=$('next').style.visibility=d?'hidden':'';
+}
+function play(v){wake();if(v){end=Date.now()+left;run=true;keep()}else{left=Math.max(0,end-Date.now());run=false;free()}paint()}
+function start(){endTest();wake();S=plan();run=true;$('setup').hidden=true;$('ring').hidden=false;keep();clearInterval(timer);timer=setInterval(tick,100);enter(0)}
+const toggle=()=>i>=S.length?start():play(!run);
+$('go').onclick=start;
+$('pp').onclick=toggle;
+$('face').onclick=()=>{if(i<S.length)toggle()};
+$('next').onclick=()=>{wake();enter(i+1)};
+$('prev').onclick=()=>{wake();enter(cur().d*1000-left>2500||!i?i:i-1)};
+$('plus').onclick=()=>{S[i]={...cur(),d:cur().d+15};left+=15000;end+=15000;last=Math.ceil(left/1000);paint()};
+$('quit').onclick=()=>{run=false;clearInterval(timer);free();$('ring').hidden=true;$('setup').hidden=false};
+addEventListener('keydown',e=>{if($('ring').hidden||e.target.closest?.('#ctl,#top,#nx'))return;
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}else if(e.code==='ArrowRight'&&i<S.length)$('next').click();else if(e.code==='ArrowLeft'&&i<S.length)$('prev').click()});
+addEventListener('keyup',e=>{if(e.code==='Space'&&e.target.id==='face')e.preventDefault()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&run){wake();keep();tick()}});
+chips();draw();
+
+/* installation */
+const box=$('ins'),msg=box.querySelector('p'),put=box.querySelector('button');
+const inApp=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+if(!inApp&&/iPhone|iPad|iPod/.test(navigator.userAgent)){msg.textContent='Pour l’installer : ouvre cette page dans Safari, touche Partager, puis « Sur l’écran d’accueil ».';box.hidden=false}
+let ask;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;msg.textContent='Installe le timer sur ton téléphone.';put.hidden=false;box.hidden=false});
+put.onclick=async()=>{const a=ask;ask=null;box.hidden=true;await a?.prompt()};
+addEventListener('appinstalled',()=>box.hidden=true);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
