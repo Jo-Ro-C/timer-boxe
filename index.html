@@ -17,8 +17,15 @@
 @font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.woff2) format("woff2");font-display:swap}
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:var(--st);background:#c8102e;z-index:2}
-#ins{display:flex;align-items:center;gap:12px;padding-block:14px;border-bottom:1px solid var(--line);font-size:15px}
-#ins p{margin:0;flex:1}#ins button{min-height:48px;padding-inline:18px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
+#hd{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px}
+#ins{min-height:48px;padding-inline:16px;border:0;border-radius:8px;background:#fff;color:#c8102e;font-weight:600}
+#how{border:0;border-radius:14px;padding:22px;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+#how::backdrop{background:#000000b3}
+#how h2{font:400 28px/1.15 Anton,Impact,sans-serif;margin:0 0 14px}
+#how ol{margin:0 0 14px;padding-inline-start:22px;font-size:17px}#how li{padding-block:6px}
+#how svg{width:22px;height:22px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#how p{margin:0 0 16px;font-size:15px;color:var(--soft)}
+#how button{width:100%;min-height:52px;border:0;border-radius:10px;background:#c8102e;color:#fff;font-weight:600;font-size:17px}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#131316);--ink:light-dark(#17181c,#f4f4f5);--soft:light-dark(#5b5d66,#a9abb5);--line:light-dark(#dcdce0,#34353c);--red:#c8102e;--blue:#123f9c;--num:Anton,Impact,"Arial Narrow",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -62,11 +69,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 #go{width:100%;min-height:64px;border:0;border-radius:10px;background:var(--red);color:#fff;font:400 28px/1 var(--num)}
 </style>
 <section id="hero"><div class="in">
-<h1>Timer de boxe</h1>
+<div id="hd"><h1>Timer de boxe</h1><button id="ins" hidden>Installer l’appli</button></div>
 <p id="sum"></p><p id="tot"></p><div id="strip" aria-hidden="true"></div>
 </div></section>
 <div class="in">
-<div id="ins" hidden><p></p><button hidden>Installer</button></div>
 <div id="pre" role="group" aria-label="Mes séances"></div>
 <div id="rows"></div>
 <div class="row"><div>Sons<small>Cloche, claquoir et alerte des 5 dernières secondes</small></div><button class="tx" id="test">Tester</button><button class="tx" id="snd" aria-pressed="true">Activés</button></div>
@@ -76,6 +82,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 </div>
 <div id="bar"><div class="in"><button id="go">Commencer</button></div></div>
 </main>
+
+<dialog id="how" aria-labelledby="hh"><h2 id="hh">Installer sur ton écran d’accueil</h2><ol></ol><p></p><form method="dialog"><button>J’ai compris</button></form></dialog>
 
 <section id="ring" hidden>
 <style>
@@ -262,13 +270,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&run){wake
 chips();draw();
 
 /* installation */
-const box=$('ins'),msg=box.querySelector('p'),put=box.querySelector('button');
-const inApp=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
-if(!inApp&&/iPhone|iPad|iPod/.test(navigator.userAgent)){msg.textContent='Pour l’installer : ouvre cette page dans Safari, touche Partager, puis « Sur l’écran d’accueil ».';box.hidden=false}
+const ins=$('ins'),how=$('how'),ua=navigator.userAgent;
+const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua);
+const inApp=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const ic='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.5 12 3l4 3.5M7 10H5v11h14V10h-2"/></svg>';
+const guide=ios?[['Touche <b>Partager</b> '+ic+' dans la barre du navigateur. Si tu ne le vois pas, il est dans le menu <b>•••</b>.','Fais défiler et choisis <b>Sur l’écran d’accueil</b>.','Touche <b>Ajouter</b>.'],'Si tu as ouvert le lien depuis WhatsApp, Instagram ou une autre appli, ouvre-le d’abord dans Safari.']
+ :android?[['Touche le menu <b>⋮</b> en haut à droite du navigateur.','Choisis <b>Ajouter à l’écran d’accueil</b> ou <b>Installer l’application</b>.','Confirme avec <b>Installer</b> ou <b>Ajouter</b>.'],'Si tu as ouvert le lien depuis WhatsApp, Instagram ou une autre appli, ouvre-le d’abord dans Chrome.']
+ :[['Ouvre cette page sur ton téléphone.','Touche <b>Installer l’appli</b>.'],'Le timer est pensé pour le téléphone.'];
+how.querySelector('ol').innerHTML=guide[0].map(x=>`<li>${x}</li>`).join('');how.querySelector('p').textContent=guide[1];
+ins.hidden=inApp;
 let ask;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;msg.textContent='Installe le timer sur ton téléphone.';put.hidden=false;box.hidden=false});
-put.onclick=async()=>{const a=ask;ask=null;box.hidden=true;await a?.prompt()};
-addEventListener('appinstalled',()=>box.hidden=true);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+ins.onclick=async()=>{const a=ask;ask=null;if(!a){how.showModal();return}
+ try{await a.prompt();if((await a.userChoice).outcome==='accepted')ins.hidden=true}catch{how.showModal()}};
+how.onclick=e=>{if(e.target===how)how.close()};
+addEventListener('appinstalled',()=>{ins.hidden=true});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
